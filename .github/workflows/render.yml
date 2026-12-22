@@ -18,6 +18,10 @@ on:
         description: "Durasi target detik: 15, 30, atau 60"
         required: false
         default: "30"
+      style:
+        description: "Gaya naskah: edukasi, storytelling, atau promosi"
+        required: false
+        default: "edukasi"
 
 jobs:
   build-video:
@@ -43,6 +47,8 @@ jobs:
           VIDEO_RATIO: ${{ inputs.ratio }}
           VOICE_NAME: ${{ inputs.voice }}
           VIDEO_DURATION: ${{ inputs.duration }}
+          VIDEO_STYLE: ${{ inputs.style }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python scripts/render_video.py
 
       - name: Upload result artifact
