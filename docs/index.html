@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Auto Video Trigger</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --err: #dc2626;
+      --err-bg: #fef2f2;
+      --ok: #16a34a;
+      --ok-bg: #f0fdf4;
+      --text: #0f172a;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 580px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h2 { margin: 0 0 4px; font-size: 20px; }
+    .sub { margin: 0 0 14px; color: #475569; font-size: 13px; }
+    .field { margin-top: 12px; }
+    label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 5px; }
+    .row { display: flex; gap: 8px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 15px;
+      box-sizing: border-box;
+      background: #fff;
+    }
+    input.invalid, select.invalid { border-color: var(--err); background: var(--err-bg); }
+    input.valid, select.valid { border-color: var(--ok); }
+    .err-msg { display: none; color: var(--err); font-size: 12.5px; font-weight: 600; margin-top: 4px; }
+    .err-msg.show { display: block; }
+    .mini-btn {
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f1f5f9;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .primary-btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px;
+      border: 0;
+      border-radius: 9px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status-box {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      font-size: 13.5px;
+    }
+    .status-box.ok { border-color: var(--ok); background: var(--ok-bg); }
+    .status-box.err { border-color: var(--err); background: var(--err-bg); }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, monospace; }
+    a { display: inline-block; margin-top: 8px; font-weight: 700; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>Auto Video Render</h2>
+    <p class="sub">Input ide/judul, rasio, dan suara — otomatis memicu GitHub Actions.</p>
+
+    <div class="field">
+      <label for="repo">Owner / Repo</label>
+      <input id="repo" placeholder="username/auto-video-pipeline" autocomplete="off" />
+      <div id="err-repo" class="err-msg">Format harus username/auto-video-pipeline.</div>
+    </div>
+
+    <div class="row field">
+      <div style="flex:2">
+        <label for="workflow">Workflow File</label>
+        <input id="workflow" value="render.yml" />
+        <div id="err-workflow" class="err-msg">Harus berakhiran .yml atau .yaml.</div>
+      </div>
+      <div style="flex:1">
+        <label for="branch">Branch</label>
+        <select id="branch">
+          <option value="main">main</option>
+          <option value="master">master</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="pat">Fine-grained PAT (lokal di browser)</label>
+      <div class="row">
+        <input id="pat" type="password" placeholder="github_pat_..." autocomplete="off" />
+        <button type="button" class="mini-btn" id="togglePat">Lihat</button>
+        <button type="button" class="mini-btn" id="clearPat">Hapus</button>
+      </div>
+      <div id="err-pat" class="err-msg">Token PAT wajib diisi tanpa spasi.</div>
+    </div>
+
+    <div class="field">
+      <label for="title">Ide atau Judul Video</label>
+      <input id="title" placeholder="Contoh: 3 Fakta Menarik Tentang Kopi" />
+      <div id="err-title" class="err-msg">Judul minimal 3 karakter.</div>
+    </div>
+
+    <div class="row field">
+      <div style="flex:1">
+        <label for="ratio">Rasio Video</label>
+        <select id="ratio">
+          <option value="9:16">9:16 (Shorts/Reels/TikTok)</option>
+          <option value="16:9">16:9 (YouTube Landscape)</option>
+          <option value="1:1">1:1 (Feed Persegi)</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label for="voice">Voice TTS</label>
+        <select id="voice">
+          <option value="id-ID-ArdiNeural">id-ID-ArdiNeural (Pria)</option>
+          <option value="id-ID-GadisNeural">id-ID-GadisNeural (Wanita)</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="send" class="primary-btn" type="button">Kirim & Pantau Render</button>
+
+    <div id="statusBox" class="status-box">
+      <pre id="status">Siap.</pre>
+      <div id="links"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const repoEl = $("repo"), wfEl = $("workflow"), branchEl = $("branch");
+    const patEl = $("pat"), titleEl = $("title"), ratioEl = $("ratio"), voiceEl = $("voice");
+    const sendBtn = $("send"), statusBox = $("statusBox"), statusEl = $("status"), linksEl = $("links");
+
+    repoEl.value = localStorage.getItem("gh_repo") || "";
+    wfEl.value = localStorage.getItem("gh_wf") || "render.yml";
+    branchEl.value = localStorage.getItem("gh_branch") || "main";
+    patEl.value = localStorage.getItem("gh_pat") || "";
+    ratioEl.value = localStorage.getItem("gh_ratio") || "9:16";
+    voiceEl.value = localStorage.getItem("gh_voice") || "id-ID-ArdiNeural";
+
+    function setStatus(type, text) {
+      statusBox.className = "status-box" + (type ? ` ${type}` : "");
+      statusEl.textContent = text;
+    }
+
+    function setFieldState(el, errEl, isValid) {
+      el.classList.toggle("invalid", !isValid);
+      el.classList.toggle("valid", isValid);
+      errEl.classList.toggle("show", !isValid);
+    }
+
+    function validateForm() {
+      const repo = repoEl.value.trim();
+      const wf = wfEl.value.trim();
+      const pat = patEl.value.trim();
+      const title = titleEl.value.trim();
+
+      const repoOk = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
+      const wfOk = /\.(yml|yaml)$/i.test(wf);
+      const patOk = pat.length >= 10 && !/\s/.test(pat);
+      const titleOk = title.length >= 3;
+
+      setFieldState(repoEl, $("err-repo"), repoOk);
+      setFieldState(wfEl, $("err-workflow"), wfOk);
+      setFieldState(patEl, $("err-pat"), patOk);
+      setFieldState(titleEl, $("err-title"), titleOk);
+      return { ok: repoOk && wfOk && patOk && titleOk, repo, wf, pat, title };
+    }
+
+    [repoEl, wfEl, patEl, titleEl].forEach((el) => el.addEventListener("input", validateForm));
+
+    $("togglePat").addEventListener("click", () => {
+      const isPass = patEl.type === "password";
+      patEl.type = isPass ? "text" : "password";
+      $("togglePat").textContent = isPass ? "Sembunyi" : "Lihat";
+    });
+
+    $("clearPat").addEventListener("click", () => {
+      patEl.value = "";
+      localStorage.removeItem("gh_pat");
+      validateForm();
+    });
+
+    const ghHeaders = (pat) => ({
+      "Authorization": `Bearer ${pat}`,
+      "Accept": "application/vnd.github+json",
+      "Content-Type": "application/json"
+    });
+
+    async function pollRun(repo, wf, pat, startedAt) {
+      const deadline = Date.now() + 10 * 60 * 1000;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 8000));
+        const res = await fetch(
+          `https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?event=workflow_dispatch&per_page=5`,
+          { headers: ghHeaders(pat) }
+        );
+        if (!res.ok) {
+          setStatus("err", `Gagal cek status run (HTTP ${res.status}).`);
+          return;
+        }
+        const data = await res.json();
+        const run = (data.workflow_runs || []).find(
+          (r) => new Date(r.created_at).getTime() >= startedAt - 15000
+        );
+        if (!run) {
+          setStatus("", "Menunggu run muncul di GitHub Actions...");
+          continue;
+        }
+        linksEl.innerHTML = `<a href="${run.html_url}" target="_blank" rel="noopener">Buka Run #${run.run_number} di GitHub</a>`;
+        if (run.status !== "completed") {
+          setStatus("", `Run #${run.run_number} sedang ${run.status}...`);
+          continue;
+        }
+        if (run.conclusion === "success") {
+          let artInfo = "";
+          const artRes = await fetch(run.artifacts_url, { headers: ghHeaders(pat) });
+          if (artRes.ok) {
+            const artData = await artRes.json();
+            const names = (artData.artifacts || []).map((a) => a.name).join(", ");
+            artInfo = names ? `\nArtifact: ${names}` : "";
+          }
+          setStatus("ok", `Render selesai (success).${artInfo}`);
+        } else {
+          setStatus("err", `Render gagal (${run.conclusion}). Cek log di tautan run.`);
+        }
+        return;
+      }
+      setStatus("err", "Waktu pantau habis. Cek manual di tab Actions.");
+    }
+
+    sendBtn.addEventListener("click", async () => {
+      const v = validateForm();
+      if (!v.ok) {
+        setStatus("err", "Perbaiki kolom yang bertanda merah terlebih dahulu.");
+        return;
+      }
+      const branch = branchEl.value, ratio = ratioEl.value, voice = voiceEl.value;
+      localStorage.setItem("gh_repo", v.repo);
+      localStorage.setItem("gh_wf", v.wf);
+      localStorage.setItem("gh_branch", branch);
+      localStorage.setItem("gh_pat", v.pat);
+      localStorage.setItem("gh_ratio", ratio);
+      localStorage.setItem("gh_voice", voice);
+
+      linksEl.innerHTML = "";
+      sendBtn.disabled = true;
+      const startedAt = Date.now();
+      setStatus("", "Mengirim workflow_dispatch...");
+
+      try {
+        const res = await fetch(
+          `https://api.github.com/repos/${v.repo}/actions/workflows/${v.wf}/dispatches`,
+          {
+            method: "POST",
+            headers: ghHeaders(v.pat),
+            body: JSON.stringify({ ref: branch, inputs: { title: v.title, ratio, voice } })
+          }
+        );
+        if (res.status !== 204) {
+          const detail = await res.text();
+          setStatus("err", `Gagal memicu (HTTP ${res.status}): ${detail}`);
+          return;
+        }
+        setStatus("", "Berhasil dipicu. Memantau status render...");
+        await pollRun(v.repo, v.wf, v.pat, startedAt);
+      } catch (err) {
+        setStatus("err", `Error jaringan: ${err.message}`);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
