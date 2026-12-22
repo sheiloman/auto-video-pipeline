@@ -87,12 +87,12 @@
 <body>
   <div class="panel">
     <h2>Auto Video Render</h2>
-    <p class="sub">Input ide/judul, rasio, dan suara — otomatis memicu GitHub Actions.</p>
+    <p class="sub">Input ide/judul, durasi, rasio, dan suara — otomatis memicu GitHub Actions.</p>
 
     <div class="field">
       <label for="repo">Owner / Repo</label>
       <input id="repo" placeholder="username/auto-video-pipeline" autocomplete="off" />
-      <div id="err-repo" class="err-msg">Format harus username/auto-video-pipeline.</div>
+      <div id="err-repo" class="err-msg">Format harus username/repo.</div>
     </div>
 
     <div class="row field">
@@ -128,6 +128,14 @@
 
     <div class="row field">
       <div style="flex:1">
+        <label for="duration">Durasi Target</label>
+        <select id="duration">
+          <option value="15">15 detik</option>
+          <option value="30" selected>30 detik</option>
+          <option value="60">60 detik</option>
+        </select>
+      </div>
+      <div style="flex:1">
         <label for="ratio">Rasio Video</label>
         <select id="ratio">
           <option value="9:16">9:16 (Shorts/Reels/TikTok)</option>
@@ -135,13 +143,14 @@
           <option value="1:1">1:1 (Feed Persegi)</option>
         </select>
       </div>
-      <div style="flex:1">
-        <label for="voice">Voice TTS</label>
-        <select id="voice">
-          <option value="id-ID-ArdiNeural">id-ID-ArdiNeural (Pria)</option>
-          <option value="id-ID-GadisNeural">id-ID-GadisNeural (Wanita)</option>
-        </select>
-      </div>
+    </div>
+
+    <div class="field">
+      <label for="voice">Voice TTS</label>
+      <select id="voice">
+        <option value="id-ID-ArdiNeural">id-ID-ArdiNeural (Pria)</option>
+        <option value="id-ID-GadisNeural">id-ID-GadisNeural (Wanita)</option>
+      </select>
     </div>
 
     <button id="send" class="primary-btn" type="button">Kirim & Pantau Render</button>
@@ -155,13 +164,15 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const repoEl = $("repo"), wfEl = $("workflow"), branchEl = $("branch");
-    const patEl = $("pat"), titleEl = $("title"), ratioEl = $("ratio"), voiceEl = $("voice");
+    const patEl = $("pat"), titleEl = $("title");
+    const durationEl = $("duration"), ratioEl = $("ratio"), voiceEl = $("voice");
     const sendBtn = $("send"), statusBox = $("statusBox"), statusEl = $("status"), linksEl = $("links");
 
     repoEl.value = localStorage.getItem("gh_repo") || "";
     wfEl.value = localStorage.getItem("gh_wf") || "render.yml";
     branchEl.value = localStorage.getItem("gh_branch") || "main";
     patEl.value = localStorage.getItem("gh_pat") || "";
+    durationEl.value = localStorage.getItem("gh_duration") || "30";
     ratioEl.value = localStorage.getItem("gh_ratio") || "9:16";
     voiceEl.value = localStorage.getItem("gh_voice") || "id-ID-ArdiNeural";
 
@@ -262,11 +273,16 @@
         setStatus("err", "Perbaiki kolom yang bertanda merah terlebih dahulu.");
         return;
       }
-      const branch = branchEl.value, ratio = ratioEl.value, voice = voiceEl.value;
+      const branch = branchEl.value;
+      const duration = durationEl.value;
+      const ratio = ratioEl.value;
+      const voice = voiceEl.value;
+
       localStorage.setItem("gh_repo", v.repo);
       localStorage.setItem("gh_wf", v.wf);
       localStorage.setItem("gh_branch", branch);
       localStorage.setItem("gh_pat", v.pat);
+      localStorage.setItem("gh_duration", duration);
       localStorage.setItem("gh_ratio", ratio);
       localStorage.setItem("gh_voice", voice);
 
@@ -281,7 +297,10 @@
           {
             method: "POST",
             headers: ghHeaders(v.pat),
-            body: JSON.stringify({ ref: branch, inputs: { title: v.title, ratio, voice } })
+            body: JSON.stringify({
+              ref: branch,
+              inputs: { title: v.title, ratio, voice, duration }
+            })
           }
         );
         if (res.status !== 204) {
