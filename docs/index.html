@@ -87,7 +87,7 @@
 <body>
   <div class="panel">
     <h2>Auto Video Render</h2>
-    <p class="sub">Input ide/judul, durasi, rasio, dan suara — otomatis memicu GitHub Actions.</p>
+    <p class="sub">Input ide/judul, durasi, rasio, gaya naskah, dan suara — otomatis memicu GitHub Actions.</p>
 
     <div class="field">
       <label for="repo">Owner / Repo</label>
@@ -145,15 +145,25 @@
       </div>
     </div>
 
-    <div class="field">
-      <label for="voice">Voice TTS</label>
-      <select id="voice">
-        <option value="id-ID-ArdiNeural">id-ID-ArdiNeural (Pria)</option>
-        <option value="id-ID-GadisNeural">id-ID-GadisNeural (Wanita)</option>
-      </select>
+    <div class="row field">
+      <div style="flex:1">
+        <label for="style">Gaya Naskah</label>
+        <select id="style">
+          <option value="edukasi" selected>Edukasi (Poin jelas &amp; ringkas)</option>
+          <option value="storytelling">Storytelling (Alur cerita &amp; emosi)</option>
+          <option value="promosi">Promosi (Hook kuat &amp; CTA)</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label for="voice">Voice TTS</label>
+        <select id="voice">
+          <option value="id-ID-ArdiNeural">id-ID-ArdiNeural (Pria)</option>
+          <option value="id-ID-GadisNeural">id-ID-GadisNeural (Wanita)</option>
+        </select>
+      </div>
     </div>
 
-    <button id="send" class="primary-btn" type="button">Kirim & Pantau Render</button>
+    <button id="send" class="primary-btn" type="button">Kirim &amp; Pantau Render</button>
 
     <div id="statusBox" class="status-box">
       <pre id="status">Siap.</pre>
@@ -165,7 +175,7 @@
     const $ = (id) => document.getElementById(id);
     const repoEl = $("repo"), wfEl = $("workflow"), branchEl = $("branch");
     const patEl = $("pat"), titleEl = $("title");
-    const durationEl = $("duration"), ratioEl = $("ratio"), voiceEl = $("voice");
+    const durationEl = $("duration"), ratioEl = $("ratio"), styleEl = $("style"), voiceEl = $("voice");
     const sendBtn = $("send"), statusBox = $("statusBox"), statusEl = $("status"), linksEl = $("links");
 
     repoEl.value = localStorage.getItem("gh_repo") || "";
@@ -174,6 +184,7 @@
     patEl.value = localStorage.getItem("gh_pat") || "";
     durationEl.value = localStorage.getItem("gh_duration") || "30";
     ratioEl.value = localStorage.getItem("gh_ratio") || "9:16";
+    styleEl.value = localStorage.getItem("gh_style") || "edukasi";
     voiceEl.value = localStorage.getItem("gh_voice") || "id-ID-ArdiNeural";
 
     function setStatus(type, text) {
@@ -276,6 +287,7 @@
       const branch = branchEl.value;
       const duration = durationEl.value;
       const ratio = ratioEl.value;
+      const style = styleEl.value;
       const voice = voiceEl.value;
 
       localStorage.setItem("gh_repo", v.repo);
@@ -284,6 +296,7 @@
       localStorage.setItem("gh_pat", v.pat);
       localStorage.setItem("gh_duration", duration);
       localStorage.setItem("gh_ratio", ratio);
+      localStorage.setItem("gh_style", style);
       localStorage.setItem("gh_voice", voice);
 
       linksEl.innerHTML = "";
@@ -299,7 +312,7 @@
             headers: ghHeaders(v.pat),
             body: JSON.stringify({
               ref: branch,
-              inputs: { title: v.title, ratio, voice, duration }
+              inputs: { title: v.title, ratio, voice, duration, style }
             })
           }
         );
