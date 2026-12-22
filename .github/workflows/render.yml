@@ -1,0 +1,48 @@
+name: Auto Video Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Ide atau judul video"
+        required: true
+      ratio:
+        description: "Rasio: 9:16, 16:9, atau 1:1"
+        required: false
+        default: "9:16"
+      voice:
+        description: "Voice ID TTS"
+        required: false
+        default: "id-ID-ArdiNeural"
+
+jobs:
+  build-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & packages
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir edge-tts pillow requests
+
+      - name: Generate script & render video
+        env:
+          VIDEO_TITLE: ${{ inputs.title }}
+          VIDEO_RATIO: ${{ inputs.ratio }}
+          VOICE_NAME: ${{ inputs.voice }}
+        run: python scripts/render_video.py
+
+      - name: Upload result artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: auto-video-${{ github.run_id }}
+          path: output/final.mp4
+          retention-days: 3
