@@ -14,6 +14,10 @@ on:
         description: "Voice ID TTS"
         required: false
         default: "id-ID-ArdiNeural"
+      duration:
+        description: "Durasi target detik: 15, 30, atau 60"
+        required: false
+        default: "30"
 
 jobs:
   build-video:
@@ -28,9 +32,9 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg & packages
+      - name: Install FFmpeg, fonts & packages
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
           pip install --no-cache-dir edge-tts pillow requests
 
       - name: Generate script & render video
@@ -38,6 +42,7 @@ jobs:
           VIDEO_TITLE: ${{ inputs.title }}
           VIDEO_RATIO: ${{ inputs.ratio }}
           VOICE_NAME: ${{ inputs.voice }}
+          VIDEO_DURATION: ${{ inputs.duration }}
         run: python scripts/render_video.py
 
       - name: Upload result artifact
